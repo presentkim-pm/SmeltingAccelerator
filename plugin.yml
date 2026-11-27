@@ -1,8 +1,9 @@
 ---
 name: SmeltingAccelerator
 main: kim\present\smeltingaccelerator\Main
-version: 1.1.0
-api: 5.0.0
+src-namespace-prefix: kim\present\smeltingaccelerator
+version: 2.0.0
+api: [ 5.51.0 ]
 author: PresentKim
 description: Multiplies the speed of the furnace!
 ...

@@ -55,7 +55,7 @@ final class SmeltingAccelerator extends Task{
     private array $furnaces = [];
 
     public function __construct(
-        private Main $plugin,
+        private readonly Main $plugin,
         private int $accelerateMultiplier,
         private int $updateDelay
     ){
@@ -73,7 +73,7 @@ final class SmeltingAccelerator extends Task{
                     $type = $furnace->getFurnaceType();
                     $smelt = Server::getInstance()->getCraftingManager()->getFurnaceRecipeManager($type)->match($raw);
                     $canSmelt = ($smelt instanceof FurnaceRecipe && $raw->getCount() > 0
-                        && (($smelt->getResult()->equals($product)
+                        && (($smelt->getResult()->canStackWith($product)
                                 && $product->getCount() < $product->getMaxStackSize())
                             || $product->isNull()));
 
@@ -120,9 +120,12 @@ final class SmeltingAccelerator extends Task{
         if($updateDelay < 1){
             throw new InvalidArgumentException("Update delay must be at least 1 tick");
         }
+        $wasScheduled = $this->isScheduled();
         $this->stopSchedule();
         $this->updateDelay = $updateDelay;
-        $this->stopSchedule();
+        if($wasScheduled){
+            $this->startSchedule(); // Restart with the new delay
+        }
     }
 
     public function addFurnace(Furnace $furnace) : void{
@@ -136,7 +139,7 @@ final class SmeltingAccelerator extends Task{
     public function removeFurnace(Furnace $furnace) : void{
         unset($this->furnaces[self::hashBlockPos($furnace)]);
 
-        if(empty($this->furnaces)){
+        if($this->furnaces === []){
             $this->stopSchedule();
         }
     }

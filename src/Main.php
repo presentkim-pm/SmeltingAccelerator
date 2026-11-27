@@ -39,24 +39,19 @@ final class Main extends PluginBase implements Listener{
     private SmeltingAccelerator $accelerator;
 
     protected function onEnable() : void{
-        $accelerateMultiplier = $this->getConfig()->getNested("accelerate-multiplier", 2);
-        if($accelerateMultiplier < 2){
-            $this->getLogger()->error("Accelerate multiplier must be greater than 1");
+        $warnings = [];
+        try{
+            $settings = Settings::parse($this->getConfig()->getAll(), $warnings);
+        }catch(\InvalidArgumentException $e){
+            $this->getLogger()->error($e->getMessage());
             $this->getServer()->getPluginManager()->disablePlugin($this);
             return;
         }
-
-        $updateDelay = $this->getConfig()->getNested("update-delay", 0.25) * 20;
-        if($updateDelay <= 0){
-            $this->getLogger()->warning("Update delay must be greater than 0, It applied to 0.05 seconds.");
-            $updateDelay = 1;
+        foreach($warnings as $warning){
+            $this->getLogger()->warning($warning);
         }
 
-        $this->accelerator = new SmeltingAccelerator(
-            $this,
-            (int) $accelerateMultiplier,
-            (int) $updateDelay
-        );
+        $this->accelerator = new SmeltingAccelerator($this, $settings->accelerateMultiplier, $settings->updateDelay);
 
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
     }
