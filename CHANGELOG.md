@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### ♻️ Changes
+- Config values are read with [presentkim/config-reader](https://github.com/presentkim-pm/config-reader): invalid values now log a warning with the full key and fall back to the default
+- Invalid `accelerate-multiplier` values no longer disable the plugin: a number below 1 is raised to 1, and a value that is not a number falls back to 2
+- An `update-delay` that is not a number falls back to 0.25 seconds (it was 0.05 seconds)
+
 ## 2.1.0 (2026-12-01)
 
 ### ✨ Features
