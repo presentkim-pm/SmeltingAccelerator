@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace kim\present\smeltingaccelerator;
 
+use kim\present\configreader\ConfigReader;
 use pocketmine\crafting\FurnaceType;
 
 /**
@@ -43,8 +44,6 @@ final readonly class Settings{
         "blast-furnace" => FurnaceType::BLAST_FURNACE,
         "smoker" => FurnaceType::SMOKER
     ];
-
-    private const TICKS_PER_SECOND = 20;
 
     /**
      * @param array<string, float> $accelerateMultipliers how many times faster each furnace type smelts, at least 1,
@@ -63,35 +62,25 @@ final readonly class Settings{
     }
 
     /**
-     * Parse the settings from the config data.
-     *
-     * @param array<string, mixed> $data
-     * @param string[]             $warnings Output: the warnings about the values that were corrected
-     *
-     * @throws \InvalidArgumentException if an accelerate multiplier is invalid
+     * Parse the settings from the config. Invalid values are corrected and reported as warnings of the reader.
      */
-    public static function parse(array $data, array &$warnings = []) : self{
-        $multiplierData = $data["accelerate-multiplier"] ?? self::DEFAULT_ACCELERATE_MULTIPLIER;
+    public static function parse(ConfigReader $reader) : self{
         $multipliers = [];
-        foreach(self::FURNACE_TYPE_KEYS as $key => $_){
-            // A single number applies to every furnace type, like in 2.0.0 and before
-            $multiplier = is_array($multiplierData)
-                ? $multiplierData[$key] ?? self::DEFAULT_ACCELERATE_MULTIPLIER
-                : $multiplierData;
-            if(!is_numeric($multiplier) || (float) $multiplier < 1){
-                throw new \InvalidArgumentException("Accelerate multiplier of $key must be a number of at least 1");
+        if(is_array($reader->get("accelerate-multiplier"))){
+            $section = $reader->section("accelerate-multiplier");
+            foreach(self::FURNACE_TYPE_KEYS as $key => $_){
+                $multipliers[$key] = $section->float($key, self::DEFAULT_ACCELERATE_MULTIPLIER, 1.0);
             }
-            $multipliers[$key] = (float) $multiplier;
-        }
-
-        $delaySeconds = $data["update-delay"] ?? self::DEFAULT_UPDATE_DELAY_SECONDS;
-        if(!is_numeric($delaySeconds) || $delaySeconds <= 0){
-            $warnings[] = "Update delay must be greater than 0, It applied to 0.05 seconds.";
-            $delaySeconds = 1 / self::TICKS_PER_SECOND;
+        }else{
+            // A single number applies to every furnace type, like in 2.0.0 and before
+            $multiplier = $reader->float("accelerate-multiplier", self::DEFAULT_ACCELERATE_MULTIPLIER, 1.0);
+            foreach(self::FURNACE_TYPE_KEYS as $key => $_){
+                $multipliers[$key] = $multiplier;
+            }
         }
 
         // Round up, so a delay shorter than a tick is a tick and not 0
-        $updateDelay = max(1, (int) ceil((float) $delaySeconds * self::TICKS_PER_SECOND));
+        $updateDelay = $reader->ticks("update-delay", self::DEFAULT_UPDATE_DELAY_SECONDS, 1);
 
         return new self($multipliers, $updateDelay);
     }

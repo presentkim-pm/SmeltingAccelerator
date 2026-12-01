@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace kim\present\smeltingaccelerator;
 
+use kim\present\configreader\ConfigReader;
 use pocketmine\block\inventory\FurnaceInventory;
 use pocketmine\block\tile\Furnace;
 use pocketmine\event\inventory\FurnaceBurnEvent;
@@ -41,17 +42,9 @@ final class Main extends PluginBase implements Listener{
     private SmeltingAccelerator $accelerator;
 
     protected function onEnable() : void{
-        $warnings = [];
-        try{
-            $settings = Settings::parse($this->getConfig()->getAll(), $warnings);
-        }catch(\InvalidArgumentException $e){
-            $this->getLogger()->error($e->getMessage());
-            $this->getServer()->getPluginManager()->disablePlugin($this);
-            return;
-        }
-        foreach($warnings as $warning){
-            $this->getLogger()->warning($warning);
-        }
+        $reader = ConfigReader::fromConfig($this->getConfig());
+        $settings = Settings::parse($reader);
+        $reader->logWarnings($this->getLogger());
 
         $this->accelerator = new SmeltingAccelerator($this, $settings);
 
