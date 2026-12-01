@@ -32,6 +32,8 @@ use pocketmine\block\tile\Furnace;
 use pocketmine\event\inventory\FurnaceBurnEvent;
 use pocketmine\event\inventory\InventoryOpenEvent;
 use pocketmine\event\Listener;
+use pocketmine\event\world\ChunkLoadEvent;
+use pocketmine\world\format\Chunk;
 use pocketmine\plugin\PluginBase;
 
 final class Main extends PluginBase implements Listener{
@@ -54,6 +56,21 @@ final class Main extends PluginBase implements Listener{
         $this->accelerator = new SmeltingAccelerator($this, $settings);
 
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
+
+        // Furnaces that were burning when the server stopped keep burning without a FurnaceBurnEvent
+        foreach($this->getServer()->getWorldManager()->getWorlds() as $world){
+            foreach($world->getLoadedChunks() as $chunk){
+                $this->addBurningFurnaces($chunk);
+            }
+        }
+    }
+
+    private function addBurningFurnaces(Chunk $chunk) : void{
+        foreach($chunk->getTiles() as $tile){
+            if($tile instanceof Furnace && $this->accelerator->isBurning($tile)){
+                $this->accelerator->addFurnace($tile);
+            }
+        }
     }
 
     public function getAccelerator() : SmeltingAccelerator{
@@ -66,6 +83,14 @@ final class Main extends PluginBase implements Listener{
      */
     public function onFurnaceBurn(FurnaceBurnEvent $event) : void{
         $this->accelerator->addFurnace($event->getFurnace());
+    }
+
+    /**
+     * @priority MONITOR
+     * Handling chunk load event to register the furnaces that were burning when the chunk was saved
+     */
+    public function onChunkLoad(ChunkLoadEvent $event) : void{
+        $this->addBurningFurnaces($event->getChunk());
     }
 
     /**

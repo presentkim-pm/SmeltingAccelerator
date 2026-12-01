@@ -34,6 +34,7 @@ use pocketmine\block\tile\Furnace;
 use pocketmine\block\tile\Tile;
 use pocketmine\crafting\FurnaceRecipe;
 use pocketmine\crafting\FurnaceType;
+use pocketmine\event\inventory\FurnaceBurnEvent;
 use pocketmine\scheduler\Task;
 use pocketmine\Server;
 
@@ -48,6 +49,12 @@ final class SmeltingAccelerator extends Task{
      * @phpstan-var Closure(Furnace, int) : void $accelerate
      */
     private Closure $accelerate;
+
+    /**
+     * @var Closure
+     * @phpstan-var Closure(Furnace) : bool $isBurning
+     */
+    private Closure $isBurning;
 
     /**
      * @var Furnace[]
@@ -120,9 +127,19 @@ final class SmeltingAccelerator extends Task{
             newThis: $this,
             newScope: Furnace::class
         );
+        $this->isBurning = Closure::bind( //HACK: Closure bind hack to access inaccessible members
+            closure: static fn(Furnace $furnace) : bool => $furnace->remainingFuelTime > 0,
+            newThis: null,
+            newScope: Furnace::class
+        );
     }
 
     /** Returns how many times faster the furnace type smelts, 1 means not accelerated */
+    /** Returns whether the furnace has fuel burning, so it smelts without a new {@see FurnaceBurnEvent} */
+    public function isBurning(Furnace $furnace) : bool{
+        return ($this->isBurning)($furnace);
+    }
+
     public function getAccelerateMultiplier(FurnaceType $type = FurnaceType::FURNACE) : float{
         return $this->accelerateMultipliers[$type->name] ?? 1.0;
     }
