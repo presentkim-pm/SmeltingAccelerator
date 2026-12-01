@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.1.0 (2026-12-01)
+
+### ✨ Features
+- `accelerate-multiplier` accepts decimals (for example `1.5`) and can be set for each furnace type (`furnace`,
+  `blast-furnace`, `smoker`). A single number still applies to every type, so 2.0.0 configs keep working. `1` turns the
+  acceleration off for that type.
+- Furnaces that were burning when the server stopped (or when their chunk was unloaded) are accelerated as soon as their
+  chunk loads, instead of waiting for the next fuel item or for a player to open them.
+
+### 🔄 Changes
+- API: `getAccelerateMultiplier(FurnaceType $type = FurnaceType::FURNACE) : float` and
+  `setAccelerateMultiplier(float $multiplier, ?FurnaceType $type = null)` (`null` sets every type). The return type
+  changed from `int` to `float`.
+- `SmeltingAccelerator` is constructed with a `Settings` instead of the multiplier and the delay.
+
+### 🐛 Fixes
+- One tick of the extra cook time was dropped on every update, so `2` with the default `0.25` seconds delay was only
+  1.8 times faster, and an `update-delay` of one tick did not accelerate at all.
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit plugin version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the
