@@ -2,9 +2,13 @@
 # Some of these settings are safe, others can break your server if modified incorrectly
 # New settings/defaults won't appear automatically in this file when upgrading.
 
-# Smelting acceleration multiplier [int: multiple] (default: 2)
-# An integer greater than 1 is required.
-accelerate-multiplier: 2
+# Smelting acceleration multiplier of each furnace type [float: multiple] (default: 2)
+# A number of at least 1 is required, decimals like 1.5 are allowed. 1 means not accelerated.
+# A single number (accelerate-multiplier: 2) applies to every furnace type.
+accelerate-multiplier:
+  furnace: 2
+  blast-furnace: 2
+  smoker: 2
 
 # SmeltingAccelerator update delay [float: seconds] (default: 0.25)
 # It is recommended to be as high as possible. Lower = more CPU, check more often

@@ -33,6 +33,7 @@ use pocketmine\block\Block;
 use pocketmine\block\tile\Furnace;
 use pocketmine\block\tile\Tile;
 use pocketmine\crafting\FurnaceRecipe;
+use pocketmine\crafting\FurnaceType;
 use pocketmine\scheduler\Task;
 use pocketmine\Server;
 
@@ -54,11 +55,31 @@ final class SmeltingAccelerator extends Task{
      */
     private array $furnaces = [];
 
+    /**
+     * The extra cook time below a tick carried to the next update, so decimal multipliers add up
+     *
+     * @var float[]
+     * @phpstan-var array<string, float>
+     */
+    private array $carriedTimes = [];
+
+    /**
+     * @var float[]
+     * @phpstan-var array<string, float> keyed by the {@see FurnaceType} case names
+     */
+    private array $accelerateMultipliers = [];
+
+    private int $updateDelay;
+
     public function __construct(
         private readonly Main $plugin,
-        private int $accelerateMultiplier,
-        private int $updateDelay
+        Settings $settings
     ){
+        foreach(Settings::FURNACE_TYPE_KEYS as $type){
+            $this->accelerateMultipliers[$type->name] = $settings->getAccelerateMultiplier($type);
+        }
+        $this->updateDelay = $settings->updateDelay;
+
         $this->accelerate = Closure::bind( //HACK: Closure bind hack to access inaccessible members
             closure: function(Furnace $furnace, int $additionalTime) : void{
                 /** @var SmeltingAccelerator $this */
@@ -101,16 +122,31 @@ final class SmeltingAccelerator extends Task{
         );
     }
 
-    public function getAccelerateMultiplier() : int{
-        return $this->accelerateMultiplier;
+    /** Returns how many times faster the furnace type smelts, 1 means not accelerated */
+    public function getAccelerateMultiplier(FurnaceType $type = FurnaceType::FURNACE) : float{
+        return $this->accelerateMultipliers[$type->name] ?? 1.0;
     }
 
     public function getUpdateDelay() : int{
         return $this->updateDelay;
     }
 
-    public function setAccelerateMultiplier(int $accelerateMultiplier) : void{
-        $this->accelerateMultiplier = $accelerateMultiplier;
+    /**
+     * Sets how many times faster the furnace type smelts, 1 means not accelerated
+     *
+     * @param FurnaceType|null $type null to set every furnace type
+     */
+    public function setAccelerateMultiplier(float $accelerateMultiplier, ?FurnaceType $type = null) : void{
+        if($accelerateMultiplier < 1){
+            throw new InvalidArgumentException("Accelerate multiplier must be at least 1");
+        }
+        if($type === null){
+            foreach($this->accelerateMultipliers as $name => $_){
+                $this->accelerateMultipliers[$name] = $accelerateMultiplier;
+            }
+            return;
+        }
+        $this->accelerateMultipliers[$type->name] = $accelerateMultiplier;
     }
 
     public function setUpdateDelay(int $updateDelay) : void{
@@ -137,7 +173,8 @@ final class SmeltingAccelerator extends Task{
     }
 
     public function removeFurnace(Furnace $furnace) : void{
-        unset($this->furnaces[self::hashBlockPos($furnace)]);
+        $hash = self::hashBlockPos($furnace);
+        unset($this->furnaces[$hash], $this->carriedTimes[$hash]);
 
         if($this->furnaces === []){
             $this->stopSchedule();
@@ -159,16 +196,24 @@ final class SmeltingAccelerator extends Task{
 
     public function onRun() : void{
         $currentTick = Server::getInstance()->getTick();
-        $additionalCookTime = ($currentTick - $this->lastTick) * ($this->accelerateMultiplier - 1);
+        $elapsedTicks = $currentTick - $this->lastTick;
         $this->lastTick = $currentTick;
 
-        foreach($this->furnaces as $furnace){
+        foreach($this->furnaces as $hash => $furnace){
             if($furnace->isClosed()){
                 $this->removeFurnace($furnace);
                 continue;
             }
-            if($additionalCookTime > 0){
-                ($this->accelerate)($furnace, $additionalCookTime);
+            $multiplier = $this->accelerateMultipliers[$furnace->getFurnaceType()->name] ?? 1.0;
+            if($multiplier <= 1){
+                $this->removeFurnace($furnace); // Not accelerated, no need to track it
+                continue;
+            }
+            $additionalCookTime = $elapsedTicks * ($multiplier - 1) + ($this->carriedTimes[$hash] ?? 0.0);
+            $wholeTicks = (int) floor($additionalCookTime);
+            $this->carriedTimes[$hash] = $additionalCookTime - $wholeTicks;
+            if($wholeTicks > 0){
+                ($this->accelerate)($furnace, $wholeTicks);
             }
         }
     }

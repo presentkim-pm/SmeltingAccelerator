@@ -51,7 +51,7 @@ final class Main extends PluginBase implements Listener{
             $this->getLogger()->warning($warning);
         }
 
-        $this->accelerator = new SmeltingAccelerator($this, $settings->accelerateMultiplier, $settings->updateDelay);
+        $this->accelerator = new SmeltingAccelerator($this, $settings);
 
         $this->getServer()->getPluginManager()->registerEvents($this, $this);
     }
