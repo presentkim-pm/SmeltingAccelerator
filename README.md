@@ -28,8 +28,9 @@
 
 - **What it does**
   - Multiplies the speed of furnaces (furnace, blast furnace and smoker): smelting, and the fuel it burns, runs
-    `accelerate-multiplier` times faster.
-  - Only furnaces that are burning (or opened by a player) are tracked and updated.
+    `accelerate-multiplier` times faster. The multiplier can be a decimal and can differ for each furnace type.
+  - Only furnaces that are burning (or opened by a player) are tracked and updated, including the ones that were still
+    burning when the server restarted.
 - **Why it exists**
   - You can increase the speed of the furnace to your wants, and configure `accelerate-multiplier` and `update-delay`
     in `config.yml`.
@@ -61,17 +62,28 @@
 
 | key                     | default | description                                                                                          |
 |-------------------------|:-------:|------------------------------------------------------------------------------------------------------|
-| `accelerate-multiplier` |   `2`   | Smelting acceleration multiplier. An integer greater than 1 is required, otherwise the plugin disables itself. |
+| `accelerate-multiplier` |   `2`   | Smelting acceleration multiplier for each furnace type (`furnace`, `blast-furnace`, `smoker`). A number of at least 1, decimals allowed, `1` means not accelerated. A single number applies to every type. An invalid value disables the plugin. |
 | `update-delay`          | `0.25`  | Update delay in seconds. Higher is cheaper for the CPU, lower checks more often. Rounded up to whole ticks (at least 1). |
+
+```yaml
+accelerate-multiplier:
+  furnace: 2
+  blast-furnace: 1.5
+  smoker: 3
+update-delay: 0.25
+```
 
 ### API
 
 ```php
 use kim\present\smeltingaccelerator\Main;
+use pocketmine\crafting\FurnaceType;
 
 /** @var Main $plugin */
 $accelerator = $plugin->getAccelerator();
-$accelerator->setAccelerateMultiplier(4);
+$accelerator->setAccelerateMultiplier(4);                        // every furnace type
+$accelerator->setAccelerateMultiplier(1.5, FurnaceType::SMOKER); // only smokers
+$accelerator->getAccelerateMultiplier(FurnaceType::SMOKER);      // 1.5
 $accelerator->setUpdateDelay(10); // ticks
 ```
 
