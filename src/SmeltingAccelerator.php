@@ -159,7 +159,7 @@ final class SmeltingAccelerator extends Task{
 
     public function onRun() : void{
         $currentTick = Server::getInstance()->getTick();
-        $additionalCookTime = ($currentTick - $this->lastTick) * ($this->accelerateMultiplier - 1) - 1;
+        $additionalCookTime = ($currentTick - $this->lastTick) * ($this->accelerateMultiplier - 1);
         $this->lastTick = $currentTick;
 
         foreach($this->furnaces as $furnace){
