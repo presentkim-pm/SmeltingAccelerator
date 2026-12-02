@@ -35,14 +35,30 @@ use pocketmine\block\tile\Tile;
 use pocketmine\crafting\FurnaceRecipe;
 use pocketmine\crafting\FurnaceType;
 use pocketmine\event\inventory\FurnaceBurnEvent;
+use pocketmine\math\Vector3;
+use pocketmine\player\Player;
 use pocketmine\scheduler\Task;
 use pocketmine\Server;
+use pocketmine\world\particle\FlameParticle;
+use pocketmine\world\particle\SmokeParticle;
 
+use function array_filter;
+use function lcg_value;
 use function min;
 
 final class SmeltingAccelerator extends Task{
+    /** How often the particles are shown above an accelerated furnace, in ticks (3 seconds) */
+    public const int PARTICLE_INTERVAL_TICKS = 60;
+
+    /** The distance from a furnace, in blocks, within which the players see its particles */
+    public const int PARTICLE_VIEW_DISTANCE = 16;
 
     private int $lastTick;
+
+    /** The ticks since the particles were shown */
+    private int $particleTicks = 0;
+
+    private bool $showParticles;
 
     /**
      * @var Closure
@@ -78,6 +94,12 @@ final class SmeltingAccelerator extends Task{
 
     private int $updateDelay;
 
+    /**
+     * @var Closure
+     * @phpstan-var Closure(Furnace) : bool $isSmelting
+     */
+    private Closure $isSmelting;
+
     public function __construct(
         private readonly Main $plugin,
         Settings $settings
@@ -86,6 +108,7 @@ final class SmeltingAccelerator extends Task{
             $this->accelerateMultipliers[$type->name] = $settings->getAccelerateMultiplier($type);
         }
         $this->updateDelay = $settings->updateDelay;
+        $this->showParticles = $settings->showParticles;
 
         $this->accelerate = Closure::bind( //HACK: Closure bind hack to access inaccessible members
             closure: function(Furnace $furnace, int $additionalTime) : void{
@@ -132,6 +155,11 @@ final class SmeltingAccelerator extends Task{
             newThis: null,
             newScope: Furnace::class
         );
+        $this->isSmelting = Closure::bind( //HACK: Closure bind hack to access inaccessible members
+            closure: static fn(Furnace $furnace) : bool => $furnace->remainingFuelTime > 0 && $furnace->cookTime > 0,
+            newThis: null,
+            newScope: Furnace::class
+        );
     }
 
     /** Returns how many times faster the furnace type smelts, 1 means not accelerated */
@@ -142,6 +170,14 @@ final class SmeltingAccelerator extends Task{
 
     public function getAccelerateMultiplier(FurnaceType $type = FurnaceType::FURNACE) : float{
         return $this->accelerateMultipliers[$type->name] ?? 1.0;
+    }
+
+    public function isShowingParticles() : bool{
+        return $this->showParticles;
+    }
+
+    public function setShowParticles(bool $showParticles) : void{
+        $this->showParticles = $showParticles;
     }
 
     public function getUpdateDelay() : int{
@@ -216,6 +252,15 @@ final class SmeltingAccelerator extends Task{
         $elapsedTicks = $currentTick - $this->lastTick;
         $this->lastTick = $currentTick;
 
+        $showParticles = false;
+        if($this->showParticles){
+            $this->particleTicks += $elapsedTicks;
+            if($this->particleTicks >= self::PARTICLE_INTERVAL_TICKS){
+                $this->particleTicks = 0;
+                $showParticles = true;
+            }
+        }
+
         foreach($this->furnaces as $hash => $furnace){
             if($furnace->isClosed()){
                 $this->removeFurnace($furnace);
@@ -232,7 +277,29 @@ final class SmeltingAccelerator extends Task{
             if($wholeTicks > 0){
                 ($this->accelerate)($furnace, $wholeTicks);
             }
+            if($showParticles && !$furnace->isClosed() && ($this->isSmelting)($furnace)){
+                $this->showParticles($furnace);
+            }
         }
+    }
+
+    /** Shows a small flame and smoke above the furnace to the players near it */
+    private function showParticles(Furnace $furnace) : void{
+        $position = $furnace->getPosition();
+        $world = $position->getWorld();
+        $center = new Vector3($position->getFloorX() + 0.5, $position->getFloorY() + 1.1, $position->getFloorZ() + 0.5);
+
+        $viewers = array_filter(
+            $world->getPlayers(),
+            static fn(Player $player) : bool => $player->getPosition()->distanceSquared($center)
+                <= self::PARTICLE_VIEW_DISTANCE * self::PARTICLE_VIEW_DISTANCE
+        );
+        if($viewers === []){
+            return;
+        }
+
+        $world->addParticle($center->add((lcg_value() - 0.5) * 0.5, 0, (lcg_value() - 0.5) * 0.5), new FlameParticle(), $viewers);
+        $world->addParticle($center->add((lcg_value() - 0.5) * 0.5, 0.2, (lcg_value() - 0.5) * 0.5), new SmokeParticle(), $viewers);
     }
 
     public static function hashBlockPos(Block|Tile $obj) : string{
