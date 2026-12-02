@@ -62,7 +62,8 @@
 
 | key                     | default | description                                                                                          |
 |-------------------------|:-------:|------------------------------------------------------------------------------------------------------|
-| `accelerate-multiplier` |   `2`   | Smelting acceleration multiplier for each furnace type (`furnace`, `blast-furnace`, `smoker`). A number of at least 1, decimals allowed, `1` means not accelerated. A single number applies to every type. An invalid value disables the plugin. |
+| `accelerate-multiplier` |   `2`   | Smelting acceleration multiplier for each furnace type (`furnace`, `blast-furnace`, `smoker`). A number of at least 1, decimals allowed, `1` means not accelerated. A single number applies to every type. An invalid value is corrected and logged as a warning. |
+| `show-particles`        | `true`  | Show small flame and smoke particles above the accelerated furnaces that are smelting (every 3 seconds, only to the players within 16 blocks). |
 | `update-delay`          | `0.25`  | Update delay in seconds. Higher is cheaper for the CPU, lower checks more often. Rounded up to whole ticks (at least 1). |
 
 ```yaml
@@ -71,6 +72,7 @@ accelerate-multiplier:
   blast-furnace: 1.5
   smoker: 3
 update-delay: 0.25
+show-particles: true
 ```
 
 ### API
