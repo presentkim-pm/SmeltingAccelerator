@@ -13,3 +13,7 @@ accelerate-multiplier:
 # SmeltingAccelerator update delay [float: seconds] (default: 0.25)
 # It is recommended to be as high as possible. Lower = more CPU, check more often
 update-delay: 0.25
+
+# Show small flame and smoke particles above the accelerated furnaces that are smelting [bool] (default: true)
+# Only the players near the furnace see them, and only every few seconds.
+show-particles: true

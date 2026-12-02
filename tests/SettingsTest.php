@@ -98,4 +98,20 @@ final class SettingsTest extends TestCase{
         self::assertSame($expected, $settings->updateDelay);
         self::assertCount(1, $reader->getWarnings());
     }
+
+    public function testShowParticlesDefaultsToTrue() : void{
+        self::assertTrue(Settings::parse(ConfigReader::fromArray([]))->showParticles);
+    }
+
+    public function testShowParticlesCanBeTurnedOff() : void{
+        $reader = ConfigReader::fromArray(["show-particles" => false]);
+        self::assertFalse(Settings::parse($reader)->showParticles);
+        self::assertSame([], $reader->getWarnings());
+    }
+
+    public function testInvalidShowParticlesFallsBackWithWarning() : void{
+        $reader = ConfigReader::fromArray(["show-particles" => "maybe"]);
+        self::assertTrue(Settings::parse($reader)->showParticles);
+        self::assertCount(1, $reader->getWarnings());
+    }
 }

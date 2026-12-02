@@ -49,10 +49,12 @@ final readonly class Settings{
      * @param array<string, float> $accelerateMultipliers how many times faster each furnace type smelts, at least 1,
      *                                                    keyed by the keys of {@see self::FURNACE_TYPE_KEYS}
      * @param int                  $updateDelay           the update delay in ticks, at least 1
+     * @param bool                 $showParticles         whether the accelerated furnaces that are smelting show particles
      */
     public function __construct(
         public array $accelerateMultipliers,
-        public int $updateDelay
+        public int $updateDelay,
+        public bool $showParticles = true
     ){}
 
     /** Returns the multiplier of the furnace type, 1 (not accelerated) for the types without one */
@@ -82,6 +84,6 @@ final readonly class Settings{
         // Round up, so a delay shorter than a tick is a tick and not 0
         $updateDelay = $reader->ticks("update-delay", self::DEFAULT_UPDATE_DELAY_SECONDS, 1);
 
-        return new self($multipliers, $updateDelay);
+        return new self($multipliers, $updateDelay, $reader->bool("show-particles", true));
     }
 }
