@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.2.0 (2026-12-02)
+
+### ✨ Features
+- Accelerated furnaces that are smelting show a small flame and smoke above them every 3 seconds, to the players within
+  16 blocks, so it can be seen which furnaces are accelerated. `show-particles: false` in `config.yml` turns it off
+  (`SmeltingAccelerator::setShowParticles()` at runtime).
 
 ### ♻️ Changes
 - Config values are read with [presentkim/config-reader](https://github.com/presentkim-pm/config-reader): invalid values now log a warning with the full key and fall back to the default
